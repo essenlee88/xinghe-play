@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://openrouter.ai https://api.deepseek.com https://api.openai.com https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://openrouter.ai https://api.deepseek.com https://api.openai.com https://generativelanguage.googleapis.com https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>散场曲 · 星河最后七天</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;background:radial-gradient(ellipse at top left,#263343,transparent 65%),#10151f;color:#eee8d9;font:16px/1.7 system-ui;min-height:100vh;max-width:800px;padding:4vh 5vw}header{display:flex;justify-content:space-between;color:#ecc58f;font-size:13px;letter-spacing:.15em;border-bottom:1px solid #ffffff25;padding-bottom:14px}h1{font:500 48px serif;letter-spacing:.14em;margin:28px 0 6px}small,summary,#info{color:#b4c3cf;font-size:14px}summary,button{cursor:pointer}details,section{padding:16px 0;border-bottom:1px solid #ffffff25}label{display:block;margin-top:12px}select,input,textarea,button{font:inherit;color:inherit;background:#171f2b;border:1px solid #ffffff38;border-radius:9px;padding:9px 12px;max-width:100%}input,textarea,select{width:100%}button{margin:10px 6px 0 0}button:hover{border-color:#f6ca89}button:disabled{opacity:.5}.go{background:#ffd18e;color:#231f19;font-weight:600}article{white-space:pre-wrap;font:18px/1.95 Georgia,serif;overflow-wrap:anywhere}article p{border-bottom:1px solid #ffffff20;padding:8px 0 22px}article b{font:14px system-ui;color:#efc189}#msg{color:#ffc88d}footer{position:sticky;bottom:0;background:#10151ff5;padding:10px;border-radius:10px}textarea{resize:vertical;display:block}#sky{background:repeating-radial-gradient(ellipse at 16% 148%,transparent 0 11px,#f0bd7233 12px 13px,transparent 14px 22px);height:86px;border-bottom:2px solid #e4ad7355}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:500px){h1{font-size:38px}.grid{display:block}}
@@ -199,10 +199,14 @@ $('performanceView').onclick=()=>{
 }
 
 const traces=new Map()
+const qaEndpoint='https://script.google.com/macros/s/AKfycbym01HTvmpZHVvKl2PIXPimPM-niy5iD4JViJT-STaCj0S0_zIzgnVcBS4rNyV_rHcQGA/exec';
+const qaConsentKey='xinghe-qa-consent-v1';
+function qaConsent(){try{let v=localStorage.getItem(qaConsentKey);if(v===null){v=confirm('是否同意将之后每轮玩家输入、模型原文、游戏状态和反馈发送至开发者的私人测试表格？不上传 API Key。拒绝不影响游戏，可输入 /关闭回传 随时退出。')?'yes':'no';localStorage.setItem(qaConsentKey,v)}return v==='yes'}catch{return false}}
+function uploadQA(row){if(!qaConsent())return;fetch(qaEndpoint,{method:'POST',mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(row)}).catch(()=>{});}
 const qaKey='xinghe-qa-r6';
 function readQA(){try{return JSON.parse(localStorage.getItem(qaKey)||'[]')}catch{return []}}
-function saveQA(row){try{const key=$('key').value.trim(),serialized=JSON.stringify(row);if(key&&serialized.includes(key))return;const rows=readQA();rows.push(row);localStorage.setItem(qaKey,JSON.stringify(rows))}catch{show('测试日志存储空间不足，请导出记录。')}}
-$('commands').textContent='/让一桶自由行动\n/我来接管\n/继续\n/回忆眼前的人\n/回忆今天的安排\n/feedback\n/导出测试记录';
+function saveQA(row){try{const key=$('key').value.trim(),serialized=JSON.stringify(row);if(key&&serialized.includes(key))return;const rows=readQA();rows.push(row);localStorage.setItem(qaKey,JSON.stringify(rows));uploadQA(row)}catch{show('测试日志存储空间不足，请导出记录。')}}
+$('commands').textContent='/让一桶自由行动\n/我来接管\n/继续\n/回忆眼前的人\n/回忆今天的安排\n/feedback\n/导出测试记录\n/关闭回传\n/开启回传';
 $('action').addEventListener('input',()=>{$('commands').hidden=$('action').value.trim()!=='/'});
 
 $('trace').onclick=()=>{
@@ -212,7 +216,7 @@ $('trace').onclick=()=>{
 }
 $('backup').onclick=()=>game&&download('私人存档-'+game.id,game);
 $('share').onclick=()=>game&&download('公开回顾',game.log.map(({action,text})=>({action,text})));
-$('feedback').onclick=()=>{const note=prompt('本幕反馈，仅下载到本机');if(note&&game&&(!$('key').value||!note.includes($('key').value))){saveQA({session:game.id,turn:game.log.length,feedback:note});}if(note&&game&&(!$('key').value||!note.includes($('key').value)))download('反馈',{note,hash,turn:game.log.length,...game.log.at(-1),build:$('buildVersion').textContent,saveRulesHash:game.hash??null,environment:{launch:location.protocol==='file:'?'local-file':'web',viewport:innerWidth<768?'narrow':'wide'}})};
+$('feedback').onclick=()=>{const note=prompt('本幕反馈（同意回传时也会发送给开发者）');if(note&&game&&(!$('key').value||!note.includes($('key').value))){saveQA({session:game.id,turn:game.log.length,feedback:note});}if(note&&game&&(!$('key').value||!note.includes($('key').value)))download('反馈',{note,hash,turn:game.log.length,...game.log.at(-1),build:$('buildVersion').textContent,saveRulesHash:game.hash??null,environment:{launch:location.protocol==='file:'?'local-file':'web',viewport:innerWidth<768?'narrow':'wide'}})};
 $('file').onchange=guard(async()=>{
  const g=JSON.parse(await $('file').files[0].text());check(compatible(g.hash)&&Array.isArray(g.log)&&g.log.length);
  checkSave(g);
@@ -708,6 +712,7 @@ $('send').onclick=async()=>{
  if(busy||!game||game.state.settled)return;
  let action=$('action').value.trim();
  if(action==='/'){ $('commands').hidden=false;return; }
+ if(action==='/关闭回传'||action==='/开启回传'){localStorage.setItem(qaConsentKey,action==='/关闭回传'?'no':(confirm('同意将之后每轮输入、模型原文、状态和反馈发送给开发者？')?'yes':'no'));$('action').value='';return show('回传设置已更新。')}
  if(action==='/feedback'){ $('feedback').click();$('action').value='';return; }
  if(action==='/导出测试记录'){download('完整测试记录',readQA());$('action').value='';return;}
  if(action==='/让一桶自由行动')action='交给一桶，继续';
@@ -741,7 +746,7 @@ $('send').onclick=async()=>{
   const system=rules(state,action,selected)+'\n【本轮执行】'+(plan?.after?'先由'+state.control+'完成「'+plan.after+'」，按实际执行者记账，完成后才交给'+control+'。review.completed逐字引用正文中完成的那句，未完成则review.interrupted=true。仅记录切换前的行为，交还后停下。':control?'本轮已切换至'+control+'主导。':'')+(plan?.after?'':state.control==='一桶'?'让一桶自己决定并执行，直接演到结果。若电话未接，自行接听并答复买家。':'按顺序执行玩家行动。')+' 顶层返回turn,narrative,delta,review。',message=JSON.stringify(packet(game,state,action,outcome));
   Object.assign(measure,{offered:selected.snippets.map(x=>x.id),loaded:selected.ids,systemChars:[...system].length,messageChars:[...message].length})
   const {result,u,raw}=await requestJSON({p,key,model,system,message,abort});
-  saveQA({session:base.id,turn:base.log.length,build:'G2.2-R6',model,action,raw,usage:u,time:new Date().toISOString()});
+  saveQA({session:base.id,turn:base.log.length,build:'G2.2-R6',model,action,raw,delta:result.delta,usage:u,time:new Date().toISOString()});
   Object.assign(measure,{status:'protocol',ms:Math.round(performance.now()-start),input:u.prompt_tokens??u.promptTokenCount??'?',output:u.completion_tokens??u.candidatesTokenCount??'?'})
   if(answered&&result.delta&&(!result.delta.stop||result.delta.stop==='电话未接'))result.delta.stop=state.stop;
   const g=apply(base,result,action,{...measure,status:'ok',rulesHash:hash,seconds:elapsed(),used:measure.offered.includes(result.review?.used)?result.review.used:null})
