@@ -25,7 +25,7 @@
 #inside .fan button:disabled{opacity:.45}.balls{font-size:26px;text-align:center}.exit{position:sticky;top:0;float:right}
 @media(prefers-reduced-motion:no-preference){.balls{animation:rattle .48s ease-out}@keyframes rattle{25%{transform:rotate(-10deg)}65%{transform:rotate(9deg)}}}
 </style>
-<header>星河滚轴溜冰场 <span>G2.2 · 本地试玩</span></header>
+<header>星河滚轴溜冰场 <span><span id="buildVersion">G2.2-R1.1</span> · 本地试玩</span></header>
 <div id="sky"></div><h1>散场曲</h1>星河最后七天
 <details open id="config"><summary>主持模型与连接</summary>
 <label>密钥所属平台<select id="api"><option>OpenRouter</option><option>DeepSeek 官方</option><option>OpenAI 官方</option><option>Gemini 官方</option></select></label>
@@ -161,7 +161,7 @@ $('trace').onclick=()=>{
 }
 $('backup').onclick=()=>game&&download('私人存档-'+game.id,game);
 $('share').onclick=()=>game&&download('公开回顾',game.log.map(({action,text})=>({action,text})));
-$('feedback').onclick=()=>{const note=prompt('本幕反馈，仅下载到本机');if(note&&game&&(!$('key').value||!note.includes($('key').value)))download('反馈',{note,hash,turn:game.log.length,...game.log.at(-1)})};
+$('feedback').onclick=()=>{const note=prompt('本幕反馈，仅下载到本机');if(note&&game&&(!$('key').value||!note.includes($('key').value)))download('反馈',{note,hash,turn:game.log.length,...game.log.at(-1),build:$('buildVersion').textContent,saveRulesHash:game.hash??null,environment:{launch:location.protocol==='file:'?'local-file':'web',viewport:innerWidth<768?'narrow':'wide'}})};
 $('file').onchange=guard(async()=>{
  const g=JSON.parse(await $('file').files[0].text());check(compatible(g.hash)&&Array.isArray(g.log)&&g.log.length);
  valid(g.state);for(const row of g.log)check(typeof row.action==='string'&&typeof row.text==='string');
