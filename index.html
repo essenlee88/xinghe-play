@@ -25,11 +25,11 @@
 #inside .fan button:disabled{opacity:.45}.balls{font-size:26px;text-align:center}.exit{position:sticky;top:0;float:right}
 @media(prefers-reduced-motion:no-preference){.balls{animation:rattle .48s ease-out}@keyframes rattle{25%{transform:rotate(-10deg)}65%{transform:rotate(9deg)}}}
 </style>
-<header>星河滚轴溜冰场 <span><span id="buildVersion">G2.2-R4</span> · 本地试玩</span></header>
+<header>星河滚轴溜冰场 <span><span id="buildVersion">G2.2-R5</span> · 本地试玩</span></header>
 <div id="sky"></div><h1>散场曲</h1>星河最后七天
 <details open id="config"><summary>主持模型与连接</summary>
-<label>密钥所属平台<select id="api"><option>OpenRouter</option><option>DeepSeek 官方</option><option>OpenAI 官方</option><option>Gemini 官方</option></select></label>
-<label>模型 ID<input id="model" autocomplete="off" spellcheck="false"></label>
+<label>密钥所属平台<select id="api"><option>OpenRouter</option><option selected>DeepSeek 官方</option><option>OpenAI 官方</option><option>Gemini 官方</option></select></label>
+<label>模型 ID<input id="model" list="modelOptions" autocomplete="off" spellcheck="false"><datalist id="modelOptions"></datalist></label>
 <label>API Key<input type="password" id="key" autocomplete="off" placeholder="只填写上述平台签发的密钥"></label>
 <small id="target"></small><br><small>确认后先验证连接。首幕取自本机，发送行动时浏览器将本局资料直送所选平台。平台可能转交推理供应商。换平台或刷新需重新输入密钥。</small>
 </details>
@@ -58,7 +58,10 @@ const show=s=>{$('msg').textContent=s}, uuid=()=>crypto.randomUUID();
 function platform(){
  sessionTarget=null;
  $('key').value='';$('model').value=$('api').selectedIndex===0?'deepseek/deepseek-v4-pro':$('api').selectedIndex===1?'deepseek-v4-pro':'';
- $('target').textContent='直连 '+new URL(hosts[$('api').selectedIndex]).hostname;
+ const p=$('api').selectedIndex;
+ $('modelOptions').replaceChildren(...(p===1?['deepseek-v4-pro','deepseek-flash']:p===0?['deepseek/deepseek-v4-pro']:[]).map(v=>{const o=document.createElement('option');o.value=v;return o}));
+ $('key').placeholder=p===1?'输入 DeepSeek 官方 API Key':p===0?'输入 OpenRouter API Key':'输入所选平台 API Key';
+ $('target').textContent='直连 '+new URL(hosts[p]).hostname;
 }
 $('api').onchange=platform;platform();
 window.addEventListener('pagehide',()=>{$('key').value='';sessionTarget=null;busy?.abort()});
@@ -648,6 +651,7 @@ async function requestJSON({p,key,model,system,message,abort}){
    headers.Authorization='Bearer '+key;
    body={model,messages:[{role:'system',content:system},{role:'user',content:message}],response_format:{type:'json_object'},[p===2?'max_completion_tokens':'max_tokens']:4096};
    if(p===0&&model==='deepseek/deepseek-v4-pro')body.reasoning={enabled:false};
+   if(p===1)body.thinking={type:'disabled'};
   }
   const res=await fetch(url,{method:'POST',headers,body:JSON.stringify(body),signal:abort.signal,redirect:'error',credentials:'omit',referrerPolicy:'no-referrer'});
   if(!res.ok){
